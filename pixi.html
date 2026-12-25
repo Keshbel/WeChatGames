@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>FEVER CORRIDOR · PixiJS 8 WebGL (Сохранённая версия)</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- PixiJS 8 WebGL Canvas mounts here -->
+
+      <div id="hud-layer" class="hidden">
+        <div class="hud-top">
+          <div class="hud-hp" id="hud-hp">ЩИТ ♥♥♥♥</div>
+          <div class="hud-sector">
+            <div class="hud-sector-label" id="hud-sector-label">СЕКТОР 01 · ДО БОССА 2:00</div>
+            <div class="hud-sector-track"><i id="hud-sector-fill"></i></div>
+          </div>
+          <div class="hud-dna" id="hud-dna">🧬 0</div>
+        </div>
+
+        <div class="hud-banner hidden" id="hud-banner">
+          <b id="hud-banner-title"></b>
+          <span id="hud-banner-sub"></span>
+        </div>
+
+        <aside class="side-panel left">
+          <div class="glass-box" id="box-god">
+            <div class="box-k" id="god-k">ЗАРЯД РЕЖИМА БОГА (0 / 2)</div>
+            <div class="box-big" id="god-val">0%</div>
+            <div class="box-sub" id="god-sub">Набери 100% для ДРОПА</div>
+            <div class="meter"><i id="god-bar"></i></div>
+            <div class="eq" id="hud-eq">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="glass-box">
+            <div class="box-k">ТЕКУЩИЙ БИЛД</div>
+            <div class="build-tags" id="hud-build"></div>
+          </div>
+
+          <div class="glass-box legend">
+            <div class="box-k">ЧИТАЕМОСТЬ БОЯ</div>
+            <div class="lg cyan">● Голубые/мятные — твои выстрелы</div>
+            <div class="lg red">✦ Красные звёзды — вражеские пули</div>
+            <div class="lg green">◔ Кольцо вокруг клетки — твоё HP</div>
+          </div>
+        </aside>
+
+        <aside class="side-panel right">
+          <div class="glass-box">
+            <div class="stat-row"><span>СЧЁТ</span><b id="hud-score">0</b></div>
+            <div class="stat-row"><span>КОМБО</span><b id="hud-combo" class="cyan">×0</b></div>
+            <div class="stat-row"><span>УБИТО</span><b id="hud-kills" class="green">0</b></div>
+            <div class="stat-row"><span>ВРАГОВ</span><b id="hud-enemies" class="red">0</b></div>
+          </div>
+
+          <div class="glass-box music-box">
+            <div class="box-k">СВОЯ МУЗЫКА (MP3 / OGG)</div>
+            <div class="music-hint">Загрузи треки из Suno — свет и сосуд пульсируют под реальный бас!</div>
+            <label class="file-btn">
+              <span id="lbl-combat-mp3">🎵 Основной трек</span>
+              <input type="file" id="inp-combat-mp3" accept="audio/*" />
+            </label>
+            <label class="file-btn hot">
+              <span id="lbl-drop-mp3">🔥 Дроп Режима Бога</span>
+              <input type="file" id="inp-drop-mp3" accept="audio/*" />
+            </label>
+          </div>
+        </aside>
+      </div>
+
+      <div id="overlay-start" class="overlay visible">
+        <div class="card">
+          <div class="badge">PIXIJS 8 WEBGL · МИКРОМИР СО СПРАЙТАМИ</div>
+          <h1>FEVER CORRIDOR</h1>
+          <p class="subtitle">
+            Сохранённая WebGL-версия микромира со студийными спрайтами, 2-минутным сектором и деревом эволюции.
+          </p>
+          <div class="start-music-row">
+            <label class="file-btn">
+              <span id="lbl-combat-start">🎵 Свой боевой MP3</span>
+              <input type="file" id="inp-combat-start" accept="audio/*" />
+            </label>
+            <label class="file-btn hot">
+              <span id="lbl-drop-start">🔥 Свой Дроп MP3</span>
+              <input type="file" id="inp-drop-start" accept="audio/*" />
+            </label>
+          </div>
+          <div class="start-actions">
+            <button id="btn-start" class="btn-primary">В БОЙ · СЕКТОР 01</button>
+            <button id="btn-open-tree-start" class="btn-secondary">🧬 ДЕРЕВО ЭВОЛЮЦИИ</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-tree" class="overlay">
+        <div class="tree-shell">
+          <div class="tree-header">
+            <div>
+              <div class="badge">МЕТА-ПРОГРЕССИЯ · ДЕРЕВО ЭВОЛЮЦИИ</div>
+              <h2 id="tree-title">ЗАБЕГ ЗАВЕРШЁН</h2>
+              <div class="tree-run-summary" id="tree-summary">Счёт: 0 · Убито: 0 · ДНК: +0</div>
+            </div>
+            <div class="tree-bank">
+              <span>БАНК ДНК</span>
+              <b id="tree-dna">🧬 0</b>
+            </div>
+          </div>
+
+          <div class="tree-stage">
+            <svg id="tree-lines" class="tree-lines" viewBox="0 0 920 430" preserveAspectRatio="none"></svg>
+            <div id="tree-nodes" class="tree-nodes"></div>
+          </div>
+
+          <div class="tree-footer">
+            <div id="tree-inspector" class="tree-inspector">
+              Нажми на доступный узел дерева, чтобы усилить следующий забег.
+            </div>
+            <div class="tree-actions">
+              <button id="btn-ad-dna" class="btn-ad">⚡ +120 ДНК (ТЕСТ REWARDED AD)</button>
+              <button id="btn-next-run" class="btn-primary">▶ СЛЕДУЮЩИЙ ЗАБЕГ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-controls">
+        <button id="btn-to-tree" class="ctrl-btn hidden">🧬 ДЕРЕВО</button>
+        <button id="btn-mute" class="ctrl-btn" title="Вкл/выкл звук (M)">🔊</button>
+      </div>
+    </div>
+    <script type="module" src="/src/pixi-main.ts"></script>
+  </body>
+</html>

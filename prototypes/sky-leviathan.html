@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Sky Leviathan 3D — Hammerfight × Shadow of the Colossus</title>
+    <style>
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: none;
+      }
+
+      body.modal-open #viewport {
+        cursor: default;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+
+      .hud-left,
+      .hud-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .stat-chip {
+        background: rgba(24, 16, 18, 0.84);
+        border: 1px solid rgba(245, 184, 96, 0.28);
+        color: #fef3c7;
+      }
+
+      .stat-chip.hp {
+        color: #6ee7b7;
+        border-color: rgba(52, 211, 153, 0.38);
+      }
+
+      .stat-chip.hp.low {
+        color: #fca5a5;
+        border-color: rgba(248, 113, 113, 0.65);
+        background: rgba(127, 29, 29, 0.45);
+      }
+
+      .stat-chip.speed {
+        color: #7dd3fc;
+        border-color: rgba(56, 189, 248, 0.35);
+      }
+
+      .stat-chip.speed.hot {
+        color: #fef08a;
+        border-color: rgba(250, 204, 21, 0.85);
+        background: rgba(180, 83, 9, 0.55);
+        box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+      }
+
+      .stat-chip.dash {
+        color: #fdba74;
+        border-color: rgba(251, 146, 60, 0.45);
+      }
+
+      .stat-chip.dash.cooldown {
+        color: #94a3b8;
+        border-color: rgba(148, 163, 184, 0.25);
+      }
+
+      /* Boss Bar centered below topbar on mobile or inline top-center on desktop */
+      .boss-hud {
+        position: fixed;
+        top: 56px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 25;
+        width: min(460px, 92vw);
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 8px 14px 10px;
+        border-radius: 14px;
+        background: rgba(22, 13, 16, 0.82);
+        border: 1px solid rgba(245, 158, 11, 0.38);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+        transition: opacity 0.25s ease;
+      }
+
+      .boss-hud.hidden {
+        opacity: 0;
+      }
+
+      .boss-hud-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .boss-name {
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: #fde68a;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+      }
+
+      .boss-core-state {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+        letter-spacing: 0.04em;
+        background: rgba(148, 163, 184, 0.18);
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+      }
+
+      .boss-core-state.exposed {
+        background: rgba(20, 184, 166, 0.24);
+        color: #5eead4;
+        border-color: rgba(45, 212, 191, 0.65);
+        box-shadow: 0 0 12px rgba(45, 212, 191, 0.3);
+      }
+
+      .boss-bar-track {
+        position: relative;
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(15, 10, 14, 0.9);
+        border: 1px solid rgba(251, 191, 36, 0.3);
+        overflow: hidden;
+      }
+
+      .boss-bar-lag {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        background: linear-gradient(90deg, #fde047, #fb923c);
+        transition: width 0.32s ease-out;
+      }
+
+      .boss-bar-fill {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        background: linear-gradient(90deg, #ef4444, #f97316, #fbbf24);
+        transition: width 0.08s linear;
+      }
+
+      .boss-bar-segments {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        pointer-events: none;
+      }
+
+      .boss-bar-segments span {
+        flex: 1;
+        border-right: 1px solid rgba(15, 10, 14, 0.55);
+      }
+
+      .boss-bar-segments span:last-child {
+        border-right: none;
+      }
+
+      .boss-parts-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #e2e8f0;
+        opacity: 0.92;
+      }
+
+      .callout-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 22;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .float-callout {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        font-size: 15px;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.5);
+        will-change: transform, opacity;
+      }
+
+      .float-callout.big {
+        font-size: 20px;
+      }
+
+      .banner-announce {
+        position: fixed;
+        top: 30%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.92);
+        z-index: 28;
+        pointer-events: none;
+        padding: 12px 26px;
+        border-radius: 16px;
+        background: rgba(24, 13, 16, 0.88);
+        border: 1px solid rgba(251, 191, 36, 0.65);
+        color: #fef08a;
+        font-size: 22px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 14px rgba(245, 158, 11, 0.55);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+
+      .banner-announce.visible {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      .controls-hint {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(22, 14, 18, 0.86);
+        border: 1px solid rgba(251, 191, 36, 0.34);
+        color: #fef3c7;
+        font-size: 13px;
+        font-weight: 600;
+        pointer-events: none;
+        backdrop-filter: blur(8px);
+        transition: opacity 0.45s ease;
+        white-space: nowrap;
+      }
+
+      .controls-hint.hidden {
+        opacity: 0;
+      }
+
+      .modal-card {
+        background: linear-gradient(165deg, rgba(32, 21, 24, 0.97), rgba(18, 13, 20, 0.98));
+        border: 1px solid rgba(245, 178, 86, 0.34);
+      }
+
+      .badge {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+      }
+
+      .tips-list {
+        display: grid;
+        gap: 7px;
+        margin: 12px 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(255, 224, 166, 0.05);
+        border: 1px solid rgba(251, 191, 36, 0.18);
+        font-size: 13px;
+        color: #f1e6d8;
+      }
+
+      .tips-list b {
+        color: #fde68a;
+      }
+
+      .draft-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 10px;
+        margin: 14px 0 6px;
+      }
+
+      .draft-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 13px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(251, 191, 36, 0.24);
+        background: linear-gradient(160deg, rgba(46, 29, 28, 0.96), rgba(24, 17, 24, 0.98));
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      }
+
+      .draft-card:hover {
+        transform: translateY(-3px);
+        border-color: #fbbf24;
+        box-shadow: 0 10px 26px rgba(251, 191, 36, 0.22);
+      }
+
+      .draft-icon {
+        font-size: 26px;
+        line-height: 1;
+      }
+
+      .draft-name {
+        font-size: 14px;
+        font-weight: 800;
+        color: #fef3c7;
+      }
+
+      .draft-lvl {
+        font-size: 11px;
+        font-weight: 700;
+        color: #5eead4;
+      }
+
+      .draft-desc {
+        font-size: 12px;
+        color: #e2d5c8;
+        line-height: 1.38;
+      }
+
+      .next-boss-preview {
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(251, 146, 60, 0.12);
+        border: 1px solid rgba(251, 146, 60, 0.28);
+        font-size: 12.5px;
+        color: #fed7aa;
+      }
+
+      @media (max-width: 720px) {
+        .pill-btn,
+        .stat-chip {
+          font-size: 11.5px;
+          padding: 5px 8px;
+        }
+        .boss-hud {
+          top: 86px;
+          padding: 6px 10px 8px;
+        }
+        .controls-hint {
+          font-size: 11.5px;
+          white-space: normal;
+          text-align: center;
+          width: 92vw;
+        }
+      }
+    </style>
+  </head>
+  <body class="modal-open">
+    <canvas id="viewport"></canvas>
+    <div class="callout-layer" id="callout-layer"></div>
+    <div class="banner-announce" id="banner-announce"></div>
+
+    <div class="topbar">
+      <div class="hud-left">
+        <a class="pill-btn" href="./index.html">← Все прототипы</a>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-chip hp" id="hud-hp">🛡️ 100/100</div>
+        <div class="stat-chip speed" id="hud-speed">⚒️ 0 м/с</div>
+        <div class="stat-chip dash" id="hud-dash">⚡ РЫВОК ГОТОВ</div>
+      </div>
+      <div class="hud-right">
+        <button class="pill-btn" id="btn-mute" type="button">🔊 Звук</button>
+      </div>
+    </div>
+
+    <div class="boss-hud hidden" id="boss-hud">
+      <div class="boss-hud-row">
+        <div class="boss-name" id="boss-name">Броненосец «Гром»</div>
+        <div class="boss-core-state" id="boss-core-state">🔒 ЯДРО ЗАЩИЩЕНО</div>
+      </div>
+      <div class="boss-bar-track">
+        <div class="boss-bar-lag" id="boss-bar-lag"></div>
+        <div class="boss-bar-fill" id="boss-bar-fill"></div>
+        <div class="boss-bar-segments">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="boss-parts-row">
+        <span id="boss-plates-info">🛡️ Броня: 6/6</span>
+        <span id="boss-turbines-info">⚙️ Турбины: 2/2</span>
+        <span id="boss-tier-info">Тир I</span>
+      </div>
+    </div>
+
+    <div class="controls-hint" id="controls-hint">
+      Веди курсор/палец для раскрутки молота · ЛКМ / Тап / Пробел — рывок-хлыст · Отбивай снаряды в Левиафана!
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay visible" id="start-overlay">
+      <div class="modal-card">
+        <div class="badge">Hammerfight × Shadow of the Colossus · 3D Босс-хантер</div>
+        <h1>⚒️ Sky Leviathan 3D</h1>
+        <p>
+          Управляй латунным гиролётом с тяжёлым молотом на физической цепи над золотым каньоном.
+          Срывай бронеплиты с гигантских небесных Левиафанов, разбивай турбины, парируй плазменные
+          залпы и сокруши их реакторное ядро!
+        </p>
+        <div class="tips-list">
+          <div><b>Раскрутка и Перегрев:</b> описывай круги вокруг гиролёта — раскалённый бело-золотой молот наносит CRIT и срывает броню с хитстопом.</div>
+          <div><b>Рывок-хлыст (ЛКМ / Тап / Пробел):</b> резкий импульс для хлесткого удара и уклонения от залпов.</div>
+          <div><b>Разрушаемые узлы:</b> сорви минимум 2 бронеплиты, чтобы снять щит с Ядра. Разбитые турбины кренят и замедляют Левиафана. Отбивай снаряды молотом!</div>
+        </div>
+        <p id="start-best" style="color: #5eead4; font-weight: 700;"></p>
+        <div class="btn-row">
+          <button class="btn warn" id="btn-start" type="button">⚒️ НА ОХОТУ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory + Forge Draft Overlay -->
+    <div class="overlay" id="draft-overlay">
+      <div class="modal-card" style="width: min(650px, 96vw);">
+        <div class="badge" id="draft-badge">Левиафан повержен!</div>
+        <h2 id="draft-title">Небесная Кузница — выбери усиление</h2>
+        <p id="draft-stats">Сорвано плит: 0 · Парирований: 0</p>
+        <div class="draft-grid" id="draft-grid"></div>
+        <div class="next-boss-preview" id="next-boss-preview"></div>
+        <div class="btn-row">
+          <button class="btn warn" id="btn-rewarded-forge" type="button">
+            ⚡ +45 HP и переброс кузницы (Rewarded)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay" id="gameover-overlay">
+      <div class="modal-card">
+        <div class="badge" style="background: rgba(248, 113, 113, 0.18); color: #fca5a5;">
+          Гиролёт сбит над каньоном
+        </div>
+        <h2>Охота завершена</h2>
+        <p id="gameover-summary"></p>
+        <div class="btn-row">
+          <button class="btn warn" id="btn-restart" type="button">⚒️ Снова в небо</button>
+          <a class="btn" href="./index.html" style="text-align: center; text-decoration: none;">
+            ← Все прототипы
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/games/sky-leviathan/main.ts"></script>
+  </body>
+</html>

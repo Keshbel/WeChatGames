@@ -14,6 +14,8 @@ export default defineConfig({
         deepBore: resolve(__dirname, 'deep-bore.html'),
         pulseSweep: resolve(__dirname, 'pulse-sweep.html'),
         flailArena: resolve(__dirname, 'flail-arena.html'),
+        skyLeviathan: resolve(__dirname, 'sky-leviathan.html'),
+        hammerDuel: resolve(__dirname, 'hammer-duel.html'),
       },
     },
   },

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Hammer Duel 2D — Дуэли Гиролётов</title>
+    <style>
+      :root {
+        --bg: #24150c;
+        --panel: #2b1a10;
+        --panel-2: #3b2416;
+        --border: rgba(235, 185, 110, 0.25);
+        --text: #fef3dc;
+        --muted: #d6bc98;
+        --accent: #e5a94c;
+      }
+
+      #arena {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: none;
+      }
+
+      body.modal-open #arena {
+        cursor: default;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+      }
+
+      .pill-btn,
+      .stat-chip {
+        background: rgba(34, 20, 12, 0.86);
+        border-color: rgba(235, 185, 110, 0.28);
+        color: #fef3dc;
+      }
+
+      .stat-chip.round {
+        color: #fde68a;
+        border-color: rgba(251, 191, 36, 0.45);
+      }
+
+      .stat-chip.hp {
+        color: #86efac;
+        border-color: rgba(74, 222, 128, 0.35);
+      }
+
+      .stat-chip.hp.low {
+        color: #fca5a5;
+        border-color: rgba(248, 113, 113, 0.6);
+        background: rgba(127, 29, 29, 0.55);
+      }
+
+      .stat-chip.speed {
+        color: #fed7aa;
+      }
+
+      .stat-chip.speed.hot {
+        color: #fef08a;
+        border-color: rgba(250, 204, 21, 0.72);
+        background: rgba(180, 83, 9, 0.45);
+      }
+
+      .stat-chip.dash {
+        color: #fdba74;
+        border-color: rgba(249, 115, 22, 0.45);
+      }
+
+      .controls-hint {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(34, 20, 12, 0.88);
+        border: 1px solid rgba(235, 185, 110, 0.38);
+        color: #fdeccf;
+        font-size: 13px;
+        font-weight: 600;
+        pointer-events: none;
+        backdrop-filter: blur(8px);
+        transition: opacity 0.4s ease;
+        white-space: nowrap;
+      }
+
+      .controls-hint.hidden {
+        opacity: 0;
+      }
+
+      .overlay {
+        background: rgba(24, 13, 7, 0.78);
+      }
+
+      .modal-card {
+        width: min(640px, 96vw);
+        background: linear-gradient(165deg, #352013, #23140b);
+        border: 1px solid rgba(235, 185, 110, 0.34);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+      }
+
+      .badge {
+        background: rgba(229, 169, 76, 0.18);
+        color: #fde68a;
+      }
+
+      .btn.primary {
+        background: linear-gradient(135deg, #e5a94c, #c97a26);
+        color: #211005;
+      }
+
+      .weapon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        margin: 12px 0;
+      }
+
+      .weapon-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(235, 185, 110, 0.22);
+        background: rgba(54, 33, 19, 0.78);
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      }
+
+      .weapon-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(251, 191, 36, 0.65);
+      }
+
+      .weapon-card.selected {
+        border-color: #fbbf24;
+        background: linear-gradient(160deg, rgba(112, 66, 28, 0.85), rgba(58, 34, 17, 0.94));
+        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28);
+      }
+
+      .weapon-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .weapon-icon {
+        font-size: 24px;
+        line-height: 1;
+      }
+
+      .weapon-tag {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #fde68a;
+        background: rgba(251, 191, 36, 0.14);
+        padding: 3px 7px;
+        border-radius: 999px;
+      }
+
+      .weapon-name {
+        font-size: 14px;
+        font-weight: 800;
+        color: #fff6e0;
+      }
+
+      .weapon-desc {
+        font-size: 12px;
+        color: #dfc5a4;
+        line-height: 1.38;
+      }
+
+      .forge-section-label {
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #e5a94c;
+        margin: 12px 0 8px;
+      }
+
+      .weapon-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .weapon-tab {
+        flex: 1;
+        min-width: 130px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(235, 185, 110, 0.24);
+        background: rgba(48, 29, 17, 0.85);
+        color: #f6e3c5;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+        transition: border-color 0.12s ease, background 0.12s ease;
+      }
+
+      .weapon-tab.selected {
+        border-color: #fbbf24;
+        background: rgba(140, 82, 32, 0.72);
+        color: #fff7e0;
+      }
+
+      .draft-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+        gap: 10px;
+        margin: 8px 0 6px;
+      }
+
+      .draft-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 13px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(235, 185, 110, 0.24);
+        background: linear-gradient(160deg, rgba(66, 40, 22, 0.94), rgba(38, 22, 12, 0.98));
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      }
+
+      .draft-card:hover {
+        transform: translateY(-3px);
+        border-color: #fbbf24;
+        box-shadow: 0 10px 26px rgba(251, 191, 36, 0.2);
+      }
+
+      .draft-icon {
+        font-size: 26px;
+        line-height: 1;
+      }
+
+      .draft-name {
+        font-size: 14px;
+        font-weight: 800;
+        color: #fef3c7;
+      }
+
+      .draft-lvl {
+        font-size: 11px;
+        font-weight: 700;
+        color: #fbbf24;
+      }
+
+      .draft-desc {
+        font-size: 12px;
+        color: #e2c9a8;
+        line-height: 1.38;
+      }
+
+      .tips-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(255, 224, 170, 0.06);
+        border: 1px solid rgba(235, 185, 110, 0.16);
+        font-size: 12.5px;
+        color: #ebd5b7;
+        margin-bottom: 10px;
+      }
+
+      .tips-bar b {
+        color: #fde68a;
+      }
+
+      @media (max-width: 720px) {
+        .pill-btn,
+        .stat-chip {
+          font-size: 11.5px;
+          padding: 5px 8px;
+        }
+        .controls-hint {
+          font-size: 11.5px;
+          white-space: normal;
+          text-align: center;
+          width: 92vw;
+        }
+      }
+    </style>
+  </head>
+  <body class="modal-open">
+    <canvas id="arena"></canvas>
+
+    <div class="topbar">
+      <a class="pill-btn" href="./index.html">← Все прототипы</a>
+      <div class="hud-stats">
+        <div class="stat-chip round" id="hud-round">⚔️ Раунд 1 · Врагов: 1</div>
+        <div class="stat-chip hp" id="hud-hp">🛡️ 120/120</div>
+        <div class="stat-chip speed" id="hud-speed">⚒️ 0 м/с</div>
+        <div class="stat-chip dash" id="hud-dash">🔥 РЫВОК ГОТОВ</div>
+      </div>
+      <button class="pill-btn" id="btn-mute" type="button">🔊 Звук</button>
+    </div>
+
+    <div class="controls-hint" id="controls-hint">
+      Веди мышью / пальцем — управляй гиролётом · ЛКМ / Тап / Пробел — рывок-выпад · Вбивай врагов в шестерни!
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay visible" id="start-overlay">
+      <div class="modal-card">
+        <div class="badge">Арена Гиролётов · Дуэли на инерции</div>
+        <h1>⚒️ Hammer Duel 2D</h1>
+        <p>
+          Управляй латунным гиролётом в каменной арене каньона. Скрещивай оружие с вражескими
+          дуэлянтами, раскручивай смертельную инерцию и вбивай противников в вращающиеся железные
+          шестерни!
+        </p>
+        <div class="tips-bar">
+          <div><b>Управление:</b> мышь / 1 палец</div>
+          <div><b>Рывок-выпад:</b> ЛКМ / Тап / Пробел</div>
+          <div><b>Скрежет:</b> удар оружия об оружие отбрасывает врага!</div>
+        </div>
+        <div class="forge-section-label">Выбери стартовое оружие</div>
+        <div class="weapon-grid" id="start-weapons"></div>
+        <p id="start-best" style="color: #fde68a; font-weight: 700; margin-top: 8px;"></p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-start" type="button">⚒️ НА АРЕНУ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Forge Overlay (Between Rounds) -->
+    <div class="overlay" id="forge-overlay">
+      <div class="modal-card">
+        <div class="badge" id="forge-badge">Раунд 1 пройден!</div>
+        <h2>🔥 Кузница Арены</h2>
+        <p id="forge-stats">Побеждено: 0 · Скрежетов: 0</p>
+
+        <div class="forge-section-label">Оружие гиролёта (можно сменить в любой момент)</div>
+        <div class="weapon-tabs" id="forge-weapons"></div>
+
+        <div class="forge-section-label">Выбери камень стихии или улучшение</div>
+        <div class="draft-grid" id="forge-grid"></div>
+
+        <div class="btn-row">
+          <button class="btn warn" id="btn-rewarded-repair" type="button">
+            🔧 Полный ремонт корпуса (+50 HP, Rewarded)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay" id="gameover-overlay">
+      <div class="modal-card">
+        <div class="badge" style="background: rgba(248, 113, 113, 0.18); color: #fca5a5;">
+          Гиролёт подбит
+        </div>
+        <h2>Дуэль окончена</h2>
+        <p id="gameover-summary"></p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-restart" type="button">⚒️ Новая дуэль</button>
+          <a class="btn" href="./index.html" style="text-align: center; text-decoration: none;">
+            ← Все прототипы
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/games/hammer-duel/main.ts"></script>
+  </body>
+</html>
