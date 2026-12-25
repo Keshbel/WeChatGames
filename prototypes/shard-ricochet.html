@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Shard Ricochet · Арканоид-рогалик</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="pill-btn" href="./index.html">← Все прототипы</a>
+      <div class="hud-stats">
+        <span class="stat-chip" id="hud-wave">Волна 1</span>
+        <span class="stat-chip" id="hud-timer">30.0с</span>
+        <span class="stat-chip" id="hud-hp">❤️ 100/100</span>
+        <span class="stat-chip" id="hud-crystals">💎 0</span>
+      </div>
+      <button class="pill-btn" id="btn-mute" type="button">🔊 Звук</button>
+    </header>
+
+    <main class="sr-stage">
+      <canvas id="game-canvas"></canvas>
+    </main>
+
+    <!-- Start Overlay -->
+    <div class="overlay visible" id="overlay-start">
+      <div class="modal-card">
+        <span class="badge">BALL x PIT × Brotato · 0% крови</span>
+        <h1>🔮 Shard Ricochet</h1>
+        <p>
+          Управляй излучателем одним пальцем или мышью: он сам стреляет залпами стихийных шаров.
+          Запускай шары рикошетом за спину врагам, собирай кристаллы и объединяй стихии в мощные гибриды!
+        </p>
+        <div class="sr-start-recipes">
+          <div class="sr-recipe-pill">🔥 + ❄️ = <strong>Пар</strong> (AoE + замедление)</div>
+          <div class="sr-recipe-pill">❄️ + ⚡ = <strong>Крио-цепь</strong> (молния по 2 целям)</div>
+          <div class="sr-recipe-pill">🔥 + ⚡ = <strong>Плазма</strong> (пробивает насквозь)</div>
+          <div class="sr-recipe-pill">💎 + стихия = <strong>Осколочный залп</strong> (расщепление)</div>
+        </div>
+        <p class="sr-best-line" id="start-best">Рекорд: Волна 0</p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-start" type="button">▶ Начать игру</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Between-Waves Shop & Fusion Overlay -->
+    <div class="overlay" id="overlay-shop">
+      <div class="modal-card sr-shop-card">
+        <div class="sr-shop-header">
+          <div>
+            <span class="badge" id="shop-badge">Волна 1 пройдена!</span>
+            <h2>Мастерская и Синтез</h2>
+          </div>
+          <div class="sr-shop-wallet" id="shop-crystals">💎 0</div>
+        </div>
+
+        <div class="sr-loadout-wrap">
+          <div class="sr-section-label">Твои шары в залпе (<span id="shop-ball-count">0</span>):</div>
+          <div class="sr-loadout-list" id="shop-loadout"></div>
+        </div>
+
+        <div class="sr-fusion-box" id="shop-fusion-box">
+          <div class="sr-fusion-title">✨ СИНТЕЗ ГИБРИДА (Бесплатно)</div>
+          <div class="sr-fusion-list" id="shop-fusion-list"></div>
+        </div>
+
+        <div class="sr-section-label">Новые стихийные шары:</div>
+        <div class="sr-shop-grid" id="shop-balls-grid"></div>
+
+        <div class="sr-section-label">Улучшения излучателя:</div>
+        <div class="sr-shop-grid" id="shop-upgrades-grid"></div>
+
+        <div class="btn-row">
+          <button class="btn warn" id="btn-rewarded" type="button">⚡ +40 кристаллов (Rewarded)</button>
+          <button class="btn primary" id="btn-next-wave" type="button">В волну 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay" id="overlay-gameover">
+      <div class="modal-card">
+        <span class="badge">База разрушена</span>
+        <h2>Забег завершён</h2>
+        <p id="gameover-summary"></p>
+        <div class="sr-stats-grid" id="gameover-stats"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-restart" type="button">↻ Сыграть снова</button>
+          <a class="btn" href="./index.html" style="text-align: center; text-decoration: none;">← В меню</a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/games/shard-ricochet/main.ts"></script>
+  </body>
+</html>

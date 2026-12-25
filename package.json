@@ -1,0 +1,20 @@
+{
+  "name": "fever-corridor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "tsc && vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  },
+  "dependencies": {
+    "@types/three": "^0.188.0",
+    "pixi.js": "^8.24.0",
+    "three": "^0.188.0"
+  }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>FEVER CORRIDOR · Архив 2D Canvas (до PixiJS)</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="overlay-start" class="overlay visible">
+        <div class="card">
+          <div class="badge">АРХИВ · 2D CANVAS (ДО PIXIJS И 3D)</div>
+          <h1>FEVER CORRIDOR 2D</h1>
+          <p class="subtitle">
+            Сохранённая 2D Canvas-версия микромира для сравнения с новым 3D-прототипом.
+          </p>
+          <div class="start-actions">
+            <button id="btn-start" class="btn-primary">ЗАПУСТИТЬ 2D CANVAS</button>
+            <a href="./" class="btn-secondary" style="text-decoration:none;display:block">← ВЕРНУТЬСЯ В 3D (RUNE PIT)</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-tree" class="overlay">
+        <div class="card">
+          <div class="badge">2D АРХИВ · ЗАБЕГ ЗАВЕРШЁН</div>
+          <h2 id="tree-title">ЗАБЕГ ЗАВЕРШЁН</h2>
+          <p class="subtitle" id="tree-summary"></p>
+          <div class="start-actions">
+            <button id="btn-next-run" class="btn-primary">▶ ЕЩЁ РАЗ (2D)</button>
+            <a href="./" class="btn-secondary" style="text-decoration:none;display:block">← ПЕРЕЙТИ В 3D</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-controls">
+        <button id="btn-mute" class="ctrl-btn">🔊</button>
+      </div>
+    </div>
+    <script type="module" src="/src/v1-canvas/main.ts"></script>
+  </body>
+</html>
