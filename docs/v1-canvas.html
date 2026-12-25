@@ -6,23 +6,31 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <title>FEVER CORRIDOR · Полная 2D-версия (до PixiJS)</title>
-    <script type="module" crossorigin src="./assets/v1Canvas-7clpx3JD.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/audio-CRmsuYc6.js">
-    <link rel="stylesheet" crossorigin href="./assets/audio-ruXGAfmu.css">
+    <title>FEVER CORRIDOR · BALL x PIT × Микромир</title>
+    <script type="module" crossorigin src="./assets/v1Canvas-CaCxBsjn.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
+    <link rel="stylesheet" crossorigin href="./assets/v1Canvas-ElXUTVxm.css">
   </head>
   <body>
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
+      <!-- Title Overlay -->
       <div id="overlay-start" class="overlay visible">
         <div class="card">
-          <div class="badge">ПОЛНАЯ 2D-ВЕРСИЯ · ДО ПЕРЕЕЗДА НА PIXIJS</div>
-          <h1>FEVER CORRIDOR 2D</h1>
+          <div class="badge">BALL x PIT × KORRIDOR × BPM OVERDRIVE</div>
+          <h1>FEVER CORRIDOR</h1>
           <p class="subtitle">
-            Полная восстановленная 2D-версия с широким сосудом, упругими стенками, рикошетами,
-            15-узловым Деревом эволюции и Режимом Бога.
+            Рикошеть роем антител от упругих стенок сосуда за спины плотных орд, заряжай
+            <b>стреляемые ворота</b>, синтезируй стихии и срывай
+            <span class="hot">39.5° ЦИТОКИНОВЫЙ ШТОРМ</span>.
           </p>
+          <div class="tips">
+            <div><b>Мышь / Палец</b> — уклоняйся от красных пуль и рывков, целься рикошетом в стены</div>
+            <div><b>Уворот вплотную (GRAZE)</b> — заряжает шкалу <b>Режима Бога</b></div>
+            <div><b>100% Заряда (или SPACE от 80%)</b> — райзер + тишина + <b>ДРОП</b> (3 разных трека, неуязвимость и Мега-Луч!)</div>
+            <div><b>Дерево эволюции</b> — после забега трать ДНК на 15 узлов прокачки</div>
+          </div>
           <div class="start-actions">
             <button id="btn-start" class="btn-primary">В БОЙ СО ЗВУКОМ</button>
             <button id="btn-open-tree-start" class="btn-secondary">🧬 ДЕРЕВО ЭВОЛЮЦИИ</button>
@@ -30,25 +38,30 @@
         </div>
       </div>
 
+      <!-- Evolution Skill Tree Overlay (between runs, Nodebuster / BALL x PIT loop!) -->
       <div id="overlay-tree" class="overlay">
         <div class="tree-shell">
           <div class="tree-header">
             <div>
               <div class="badge">МЕТА-ПРОГРЕССИЯ · ДЕРЕВО ЭВОЛЮЦИИ</div>
               <h2 id="tree-title">ЗАБЕГ ЗАВЕРШЁН</h2>
-              <div class="tree-run-summary" id="tree-summary">Счёт: 0 · Убито: 0 · ДНК: +0</div>
+              <div class="tree-run-summary" id="tree-summary">Счёт: 0 · Убито: 0 · Собрано ДНК: +0</div>
             </div>
             <div class="tree-bank">
               <span>БАНК ДНК</span>
               <b id="tree-dna">🧬 0</b>
             </div>
           </div>
+
           <div class="tree-stage">
             <svg id="tree-lines" class="tree-lines" viewBox="0 0 920 430" preserveAspectRatio="none"></svg>
             <div id="tree-nodes" class="tree-nodes"></div>
           </div>
+
           <div class="tree-footer">
-            <div id="tree-inspector" class="tree-inspector">Нажми на доступный узел дерева для прокачки.</div>
+            <div id="tree-inspector" class="tree-inspector">
+              Нажми на любой доступный узел дерева, чтобы усилить следующий забег.
+            </div>
             <div class="tree-actions">
               <button id="btn-ad-dna" class="btn-ad">⚡ +120 ДНК (ТЕСТ REWARDED AD)</button>
               <button id="btn-next-run" class="btn-primary">▶ СЛЕДУЮЩИЙ ЗАБЕГ</button>
@@ -57,9 +70,15 @@
         </div>
       </div>
 
+      <!-- Compact floating controls -->
       <div id="hud-controls">
-        <button id="btn-to-tree" class="ctrl-btn hidden">🧬 ДЕРЕВО</button>
-        <button id="btn-mute" class="ctrl-btn">🔊</button>
+        <button id="btn-to-tree" class="ctrl-btn hidden" title="Завершить забег и открыть Дерево эволюции">
+          🧬 ДЕРЕВО
+        </button>
+        <button id="btn-vent" class="ctrl-btn vent hidden" title="Врубить Режим Бога досрочно (Пробел)">
+          ⚡ РЕЖИМ БОГА [SPACE]
+        </button>
+        <button id="btn-mute" class="ctrl-btn" title="Вкл/выкл звук (M)">🔊</button>
       </div>
     </div>
   </body>

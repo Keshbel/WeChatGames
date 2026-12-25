@@ -1,3 +1,5 @@
+export type FeverStage = 0 | 1 | 2 | 3;
+
 export type EnemyKind = 'swarm' | 'armored' | 'splitter' | 'spitter' | 'charger' | 'tank' | 'boss';
 
 export type BallElement = 'bio' | 'fire' | 'volt' | 'acid' | 'cryo' | 'plasma' | 'pyro_swarm' | 'cryo_lance';
@@ -75,6 +77,7 @@ export interface Enemy {
   burnTimer: number;
   freezeTimer: number;
   acidStacks: number;
+  // Special combat AI (spitters, chargers, boss)
   attackTimer: number;
   telegraphTimer: number;
   charging: boolean;
@@ -205,7 +208,7 @@ export interface GameSnapshot {
   enemyCount: number;
   ballCount: number;
   combo: number;
-  godCharge: number;
+  godCharge: number; // 0..100
   godModeActive: boolean;
   godRiserActive: boolean;
   godTimeLeft: number;
