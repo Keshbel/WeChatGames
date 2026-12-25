@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>FEVER CORRIDOR · Полная 2D-версия (до PixiJS)</title>
+    <script type="module" crossorigin src="./assets/v1Canvas-7clpx3JD.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/audio-CRmsuYc6.js">
+    <link rel="stylesheet" crossorigin href="./assets/audio-ruXGAfmu.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="overlay-start" class="overlay visible">
+        <div class="card">
+          <div class="badge">ПОЛНАЯ 2D-ВЕРСИЯ · ДО ПЕРЕЕЗДА НА PIXIJS</div>
+          <h1>FEVER CORRIDOR 2D</h1>
+          <p class="subtitle">
+            Полная восстановленная 2D-версия с широким сосудом, упругими стенками, рикошетами,
+            15-узловым Деревом эволюции и Режимом Бога.
+          </p>
+          <div class="start-actions">
+            <button id="btn-start" class="btn-primary">В БОЙ СО ЗВУКОМ</button>
+            <button id="btn-open-tree-start" class="btn-secondary">🧬 ДЕРЕВО ЭВОЛЮЦИИ</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-tree" class="overlay">
+        <div class="tree-shell">
+          <div class="tree-header">
+            <div>
+              <div class="badge">МЕТА-ПРОГРЕССИЯ · ДЕРЕВО ЭВОЛЮЦИИ</div>
+              <h2 id="tree-title">ЗАБЕГ ЗАВЕРШЁН</h2>
+              <div class="tree-run-summary" id="tree-summary">Счёт: 0 · Убито: 0 · ДНК: +0</div>
+            </div>
+            <div class="tree-bank">
+              <span>БАНК ДНК</span>
+              <b id="tree-dna">🧬 0</b>
+            </div>
+          </div>
+          <div class="tree-stage">
+            <svg id="tree-lines" class="tree-lines" viewBox="0 0 920 430" preserveAspectRatio="none"></svg>
+            <div id="tree-nodes" class="tree-nodes"></div>
+          </div>
+          <div class="tree-footer">
+            <div id="tree-inspector" class="tree-inspector">Нажми на доступный узел дерева для прокачки.</div>
+            <div class="tree-actions">
+              <button id="btn-ad-dna" class="btn-ad">⚡ +120 ДНК (ТЕСТ REWARDED AD)</button>
+              <button id="btn-next-run" class="btn-primary">▶ СЛЕДУЮЩИЙ ЗАБЕГ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-controls">
+        <button id="btn-to-tree" class="ctrl-btn hidden">🧬 ДЕРЕВО</button>
+        <button id="btn-mute" class="ctrl-btn">🔊</button>
+      </div>
+    </div>
+  </body>
+</html>
