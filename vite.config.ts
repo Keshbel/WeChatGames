@@ -11,6 +11,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         pixi: resolve(__dirname, 'pixi.html'),
         v1Canvas: resolve(__dirname, 'v1-canvas.html'),
+        v0Fever: resolve(__dirname, 'v0-fever.html'),
       },
     },
   },

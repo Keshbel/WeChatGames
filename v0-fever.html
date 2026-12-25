@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>FEVER CORRIDOR · Иммунитет × BPM Overdrive</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div id="overlay-start" class="overlay visible">
+        <div class="card">
+          <div class="badge">ПРОТОТИП · МИКРОМИР × BPM OVERDRIVE</div>
+          <h1>FEVER CORRIDOR</h1>
+          <p class="subtitle">
+            Уничтожай волны вирусов, выбирай ворота мутаций и разгоняй температуру до
+            <span class="hot">39.5° — ЦИТОКИНОВОГО ШТОРМА</span>.
+          </p>
+          <div class="tips">
+            <div><b>Мышь / Палец</b> — движение клетки (автоогонь)</div>
+            <div><b>Пробел / ПКМ</b> — сброс жара (ударная волна при 39.5°+)</div>
+            <div><b>Включи звук!</b> — музыка и ритм разгоняются вместе с температурой</div>
+          </div>
+          <button id="btn-start" class="btn-primary">ЗАПУСТИТЬ СО ЗВУКОМ</button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="overlay-gameover" class="overlay">
+        <div class="card">
+          <div class="badge warn">ОБОЛОЧКА РАЗРУШЕНА</div>
+          <h2>ЗАБЕГ ЗАВЕРШЁН</h2>
+          <div class="stats-grid">
+            <div class="stat">
+              <span>СЧЁТ</span>
+              <b id="go-score">0</b>
+            </div>
+            <div class="stat">
+              <span>РЕКОРД</span>
+              <b id="go-best">0</b>
+            </div>
+            <div class="stat">
+              <span>УНИЧТОЖЕНО</span>
+              <b id="go-kills">0</b>
+            </div>
+            <div class="stat">
+              <span>ПИК ЖАРА</span>
+              <b id="go-peak" class="hot">36.6°</b>
+            </div>
+          </div>
+          <div class="go-actions">
+            <button id="btn-revive" class="btn-ad">
+              ⚡ ЦИТОКИНОВЫЙ ВЗРЫВ (ТЕСТ REWARDED AD)
+            </button>
+            <button id="btn-restart" class="btn-primary">НОВЫЙ ЗАБЕГ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact floating controls -->
+      <div id="hud-controls">
+        <button id="btn-vent" class="ctrl-btn vent hidden" title="Сбросить жар и взорвать волну (Пробел)">
+          🔥 СБРОС ЖАРА [SPACE]
+        </button>
+        <button id="btn-mute" class="ctrl-btn" title="Вкл/выкл звук (M)">🔊</button>
+      </div>
+    </div>
+    <script type="module" src="/src/v0-fever/main.ts"></script>
+  </body>
+</html>
