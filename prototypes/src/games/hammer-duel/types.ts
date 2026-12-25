@@ -52,6 +52,8 @@ export interface WeaponInstance {
   // Computed head kinematics
   x: number;
   y: number;
+  prevX: number;
+  prevY: number;
   vx: number;
   vy: number;
   speed: number;
@@ -68,6 +70,8 @@ export interface Flyer {
   y: number;
   vx: number;
   vy: number;
+  prevVx: number;
+  prevVy: number;
   radius: number;
   hp: number;
   maxHp: number;

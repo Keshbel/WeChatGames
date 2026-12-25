@@ -220,6 +220,8 @@ function createPlayer(): Flyer {
     y: cy,
     vx: 0,
     vy: 0,
+    prevVx: 0,
+    prevVy: 0,
     radius: 25,
     hp: maxHp,
     maxHp,
@@ -399,6 +401,8 @@ function spawnEnemy(kind: EnemyKind, spawnX: number, spawnY: number, roundScale:
     y: spawnY,
     vx: 0,
     vy: 0,
+    prevVx: 0,
+    prevVy: 0,
     radius,
     hp: maxHp,
     maxHp,
@@ -453,12 +457,16 @@ function startRound(r: number): void {
   player.y = (bounds.top + bounds.bottom) * 0.5;
   player.vx = 0;
   player.vy = 0;
+  player.prevVx = 0;
+  player.prevVy = 0;
   player.invulnTimer = 0.7;
   player.stunTimer = 0;
   rebuildPlayerWeapon();
 
-  pointer.x = player.x + 80;
-  pointer.y = player.y;
+  if (!pointer.active) {
+    pointer.x = player.x + 80;
+    pointer.y = player.y;
+  }
 
   const roster = getRoundRoster(r);
   const scale = 1 + Math.max(0, r - 1) * 0.11;
@@ -797,10 +805,11 @@ function damageFlyer(
   impulseX: number,
   impulseY: number,
   sourceLabel?: string,
-  textColor = '#fde68a'
+  textColor = '#fde68a',
+  bypassInvuln = false
 ): void {
   if (target.dying) return;
-  if (target.invulnTimer > 0 && sourceLabel !== 'В ШЕСТЕРНИ!') return;
+  if (target.invulnTimer > 0 && !bypassInvuln && sourceLabel !== 'В ШЕСТЕРНИ!') return;
 
   let dmg = amount;
   if (target.isPlayer) {
@@ -872,8 +881,7 @@ function triggerFireGemBurst(x: number, y: number, attacker: Flyer, powerLvl: nu
       const nx = dist > 1 ? dx / dist : 1;
       const ny = dist > 1 ? dy / dist : 0;
       const falloff = 1 - dist / (radius + t.radius + 20);
-      t.invulnTimer = 0; // Allow AoE blast to stack with direct hit
-      damageFlyer(t, burstDmg * Math.max(0.45, falloff), nx * 360, ny * 360, undefined, '#fb923c');
+      damageFlyer(t, burstDmg * Math.max(0.45, falloff), nx * 360, ny * 360, undefined, '#fb923c', true);
     }
   }
 }
@@ -897,8 +905,7 @@ function triggerStormGemArc(originEnemy: Flyer): void {
   if (nearest) {
     spawnLightningArc(originEnemy.x, originEnemy.y, nearest.x, nearest.y);
     nearest.stunTimer = Math.max(nearest.stunTimer, 0.55);
-    nearest.invulnTimer = 0;
-    damageFlyer(nearest, dmg, 0, 0, 'МОЛНИЯ!', '#7dd3fc');
+    damageFlyer(nearest, dmg, 0, 0, 'МОЛНИЯ!', '#7dd3fc', true);
     spawnSparks(nearest.x, nearest.y, 12, ['#e0f2fe', '#38bdf8', '#ffffff'], 90, 280, 2.4, 0.3);
   } else {
     // Self-arc stun on primary target if 1v1
@@ -929,6 +936,9 @@ function updatePlayer(dt: number): void {
   const accel = dashActiveTimer > 0 ? 11 : 14.5;
   const targetVx = Math.max(-maxSpeed, Math.min(maxSpeed, dx * 6.4));
   const targetVy = Math.max(-maxSpeed, Math.min(maxSpeed, dy * 6.4));
+
+  player.prevVx = player.vx;
+  player.prevVy = player.vy;
 
   const blend = Math.min(1, accel * dt);
   player.vx += (targetVx - player.vx) * blend;
@@ -1064,7 +1074,7 @@ function updateEnemies(dt: number): void {
       }
     }
 
-    // Softly avoid flying straight into wall-gears on their own
+    // Softly avoid flying straight into wall-gears & stone pillars on their own
     for (const g of gears) {
       const gx = e.x - g.x;
       const gy = e.y - g.y;
@@ -1072,6 +1082,15 @@ function updateEnemies(dt: number): void {
       if (gd < g.radius + 95 && gd > 1) {
         desiredVx += (gx / gd) * 260;
         desiredVy += (gy / gd) * 260;
+      }
+    }
+    for (const p of pillars) {
+      const px = e.x - p.x;
+      const py = e.y - p.y;
+      const pd = Math.hypot(px, py);
+      if (pd < p.radius + e.radius + 58 && pd > 1) {
+        desiredVx += (px / pd) * 240;
+        desiredVy += (py / pd) * 240;
       }
     }
 
@@ -1088,6 +1107,8 @@ function updateEnemies(dt: number): void {
       }
     }
 
+    e.prevVx = e.vx;
+    e.prevVy = e.vy;
     const aiAccel = e.kind === 'champion' ? 4.8 : 4.2;
     e.vx += (desiredVx - e.vx) * Math.min(1, aiAccel * dt);
     e.vy += (desiredVy - e.vy) * Math.min(1, aiAccel * dt);
@@ -1178,13 +1199,69 @@ function emitFlyerEffects(f: Flyer, dt: number): void {
   }
 }
 
-// --- Combat Collisions (Clashes, Hits, Wall-Gears) ---
+function distPointToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const lenSq = abx * abx + aby * aby;
+  if (lenSq < 0.0001) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / lenSq));
+  return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
+}
+
+// --- Combat Collisions (Clashes, Hits, Hulls, Wall-Gears) ---
 
 function resolveCombatCollisions(dt: number): void {
   // Decay clash pair cooldowns
   for (const [key, val] of clashCooldowns.entries()) {
     if (val - dt <= 0) clashCooldowns.delete(key);
     else clashCooldowns.set(key, val - dt);
+  }
+
+  // 0. SOLID FLYER-VS-FLYER HULL COLLISIONS (no phasing through each other!)
+  const living: Flyer[] = [];
+  if (!player.dying) living.push(player);
+  for (const e of enemies) {
+    if (!e.dying) living.push(e);
+  }
+  for (let i = 0; i < living.length; i++) {
+    for (let j = i + 1; j < living.length; j++) {
+      const a = living[i];
+      const b = living[j];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 0.001;
+      const minDist = a.radius + b.radius;
+      if (dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = (minDist - dist) * 0.5;
+        a.x -= nx * overlap;
+        a.y -= ny * overlap;
+        b.x += nx * overlap;
+        b.y += ny * overlap;
+        const rvx = b.vx - a.vx;
+        const rvy = b.vy - a.vy;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          const jImp = -0.85 * vn;
+          a.vx -= nx * jImp;
+          a.vy -= ny * jImp;
+          b.vx += nx * jImp;
+          b.vy += ny * jImp;
+          if (Math.abs(vn) > 170) {
+            audio.stoneBump();
+            spawnSparks((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 6, ['#fde68a', '#fb923c'], 80, 200, 2, 0.22);
+          }
+        }
+      }
+    }
   }
 
   // 1. WEAPON-VS-WEAPON CLASH!
@@ -1240,14 +1317,15 @@ function resolveCombatCollisions(dt: number): void {
     }
   }
 
-  // 2. PLAYER WEAPON VS ENEMIES
+  // 2. PLAYER WEAPON VS ENEMIES (swept head path to prevent high-speed tunneling!)
   for (const pw of player.weapons) {
     for (const enemy of enemies) {
       if (enemy.dying || enemy.invulnTimer > 0) continue;
+      const sweptDist = distPointToSegment(enemy.x, enemy.y, pw.prevX, pw.prevY, pw.x, pw.y);
       const dx = enemy.x - pw.x;
       const dy = enemy.y - pw.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < enemy.radius + pw.headRadius) {
+      if (sweptDist < enemy.radius + pw.headRadius) {
         const relSpeed = Math.hypot(pw.vx - enemy.vx, pw.vy - enemy.vy);
         if (relSpeed < 125) continue;
 
@@ -1316,15 +1394,16 @@ function resolveCombatCollisions(dt: number): void {
     }
   }
 
-  // 3. ENEMY WEAPONS VS PLAYER
+  // 3. ENEMY WEAPONS VS PLAYER (swept head path!)
   if (!player.dying && player.invulnTimer <= 0) {
     for (const enemy of enemies) {
       if (enemy.dying) continue;
       for (const ew of enemy.weapons) {
+        const sweptDist = distPointToSegment(player.x, player.y, ew.prevX, ew.prevY, ew.x, ew.y);
         const dx = player.x - ew.x;
         const dy = player.y - ew.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < player.radius + ew.headRadius - 2) {
+        if (sweptDist < player.radius + ew.headRadius - 2) {
           const relSpeed = Math.hypot(ew.vx - player.vx, ew.vy - player.vy);
           if (relSpeed < 135) continue;
 

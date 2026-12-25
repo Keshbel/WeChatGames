@@ -146,6 +146,8 @@ export function createWeaponInstance(
     angVel: 0,
     x: hx,
     y: hy,
+    prevX: hx,
+    prevY: hy,
     vx: 0,
     vy: 0,
     speed: 0,
@@ -196,14 +198,21 @@ export function stepWeaponPhysics(
 ): void {
   const prevX = weapon.x;
   const prevY = weapon.y;
+  weapon.prevX = prevX;
+  weapon.prevY = prevY;
   weapon.clashFlash = Math.max(0, weapon.clashFlash - dt * 4.5);
 
+  // Craft linear acceleration for true Hammerfight inertia whip
+  const ax = dt > 0.0001 ? (flyer.vx - flyer.prevVx) / dt : 0;
+  const ay = dt > 0.0001 ? (flyer.vy - flyer.prevVy) / dt : 0;
+
   if (weapon.kind === 'chain') {
-    const subSteps = 5;
+    const subSteps = 6;
     const subDt = dt / subSteps;
     const nodes = weapon.nodes;
     const segLen = weapon.length / (nodes.length - 1);
-    const drag = 0.994;
+    const drag = 0.995;
+    const maxNodeStep = 28; // Hard velocity cap per substep so chains never explode
 
     for (let s = 0; s < subSteps; s++) {
       // Pin root to flyer center
@@ -214,17 +223,23 @@ export function stepWeaponPhysics(
 
       for (let i = 1; i < nodes.length; i++) {
         const n = nodes[i];
-        const vx = (n.x - n.px) * drag;
-        const vy = (n.y - n.py) * drag;
+        let vx = (n.x - n.px) * drag;
+        let vy = (n.y - n.py) * drag;
+        const stepSpd = Math.hypot(vx, vy);
+        if (stepSpd > maxNodeStep) {
+          const k = maxNodeStep / stepSpd;
+          vx *= k;
+          vy *= k;
+        }
         n.px = n.x;
         n.py = n.y;
-        const gravScale = i === nodes.length - 1 ? 1.15 : 0.72;
+        const gravScale = i === nodes.length - 1 ? 1.1 : 0.65;
         n.x += vx;
         n.y += vy + gravity * gravScale * subDt * subDt;
       }
 
       // Distance constraints
-      for (let iter = 0; iter < 5; iter++) {
+      for (let iter = 0; iter < 6; iter++) {
         nodes[0].x = flyer.x;
         nodes[0].y = flyer.y;
         for (let i = 1; i < nodes.length; i++) {
@@ -238,7 +253,7 @@ export function stepWeaponPhysics(
             b.x -= dx * diff;
             b.y -= dy * diff;
           } else {
-            const wA = i === nodes.length - 1 ? 0.65 : 0.5;
+            const wA = i === nodes.length - 1 ? 0.68 : 0.5;
             const wB = 1 - wA;
             a.x += dx * diff * wA;
             a.y += dy * diff * wA;
@@ -248,18 +263,27 @@ export function stepWeaponPhysics(
         }
       }
 
-      // Arena bounds & pillar bounce for head
+      // Clean Verlet bounce off arena bounds & stone pillars (updates px/py properly!)
       const head = nodes[nodes.length - 1];
       const pad = weapon.headRadius * 0.85;
+      const bounce = 0.55;
       if (head.x < bounds.left + pad) {
+        const vx = head.x - head.px;
         head.x = bounds.left + pad;
+        head.px = head.x + vx * bounce;
       } else if (head.x > bounds.right - pad) {
+        const vx = head.x - head.px;
         head.x = bounds.right - pad;
+        head.px = head.x + vx * bounce;
       }
       if (head.y < bounds.top + pad) {
+        const vy = head.y - head.py;
         head.y = bounds.top + pad;
+        head.py = head.y + vy * bounce;
       } else if (head.y > bounds.bottom - pad) {
+        const vy = head.y - head.py;
         head.y = bounds.bottom - pad;
+        head.py = head.y + vy * bounce;
       }
 
       for (const p of pillars) {
@@ -270,8 +294,20 @@ export function stepWeaponPhysics(
         if (dist > 0.001 && dist < minDist) {
           const nx = dx / dist;
           const ny = dy / dist;
+          const vx = head.x - head.px;
+          const vy = head.y - head.py;
           head.x = p.x + nx * minDist;
           head.y = p.y + ny * minDist;
+          const dot = vx * nx + vy * ny;
+          if (dot < 0) {
+            const rvx = vx - (1 + bounce) * dot * nx;
+            const rvy = vy - (1 + bounce) * dot * ny;
+            head.px = head.x - rvx;
+            head.py = head.y - rvy;
+          } else {
+            head.px = head.x - vx;
+            head.py = head.y - vy;
+          }
         }
       }
     }
@@ -283,75 +319,72 @@ export function stepWeaponPhysics(
     weapon.angle = Math.atan2(head.y - neck.y, head.x - neck.x);
   } else {
     // RIGID SPRING-PIVOTED LEVER (Axe, Swordsman Blade, Lancer Lance, Champion Cleaver)
-    // Driven by craft's translational acceleration / velocity cross-product + subtle gravity pendulum
+    // True Hammerfight feel: craft acceleration whips the blade around pivot, with subtle trailing drag!
     const subSteps = 4;
     const subDt = dt / subSteps;
 
     for (let s = 0; s < subSteps; s++) {
       const cosA = Math.cos(weapon.angle);
       const sinA = Math.sin(weapon.angle);
-
-      // Tangential unit vector for positive angle rotation
       const tx = -sinA;
       const ty = cosA;
 
       if (weapon.style === 'lance') {
-        // Lancer keeps lance pointed forward toward facing angle with spring tension
         let diff = flyer.facing - weapon.angle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        weapon.angVel += diff * 42 * subDt;
-        weapon.angVel *= Math.pow(0.08, subDt);
+        weapon.angVel += diff * 46 * subDt;
+        weapon.angVel *= Math.pow(0.06, subDt);
       } else {
-        // Craft motion induces crisp rotational whip on rigid lever:
-        // Moving perpendicular to the blade swings it hard in the travel arc!
-        const tangentialSpeed = flyer.vx * tx + flyer.vy * ty;
-        const radialSpeed = flyer.vx * cosA + flyer.vy * sinA;
+        // Real fictitious inertial torque from craft acceleration: tau = -(a · t) / L
+        const tangAccel = ax * tx + ay * ty;
+        const inertiaTorque = (-tangAccel / Math.max(55, weapon.length)) * 1.45;
+        // Mild aerodynamic trailing torque so flying straight trails the blade naturally
+        const tangVel = flyer.vx * tx + flyer.vy * ty;
+        const trailTorque = (-tangVel / Math.max(55, weapon.length)) * 2.1;
+        // Subtle gravity droop when hovering still
+        const gravTorque = (Math.cos(weapon.angle) * gravity * 0.35) / weapon.length;
 
-        // Torque from craft movement (inertia + steering)
-        const inertiaTorque = (-tangentialSpeed / Math.max(45, weapon.length)) * 10.5;
-        // Steering assist: gently align with craft's facing/motion arc when swinging fast
-        const motionSpeed = Math.hypot(flyer.vx, flyer.vy);
-        let assistTorque = 0;
-        if (motionSpeed > 90 && weapon.style === 'axe') {
-          // Slight outward centrifugal stabilization
-          assistTorque = (radialSpeed / weapon.length) * 0.4;
-        }
-        // Subtle gravity droop when idle
-        const gravTorque = (Math.cos(weapon.angle) * gravity * 0.45) / weapon.length;
-
-        weapon.angVel += (inertiaTorque + assistTorque + gravTorque) * subDt;
-        // Angular damping (lower = keeps spin longer like Hammerfight heavy axe!)
-        const damp = weapon.style === 'axe' ? 0.24 : 0.35;
+        weapon.angVel += (inertiaTorque + trailTorque + gravTorque) * subDt;
+        const damp = weapon.style === 'axe' ? 0.32 : 0.42;
         weapon.angVel *= Math.pow(damp, subDt);
-        // Clamp max angular speed
-        const maxAng = weapon.style === 'axe' ? 14.5 : 11.5;
+        const maxAng = weapon.style === 'axe' ? 14.0 : 11.0;
         weapon.angVel = Math.max(-maxAng, Math.min(maxAng, weapon.angVel));
       }
 
       weapon.angle += weapon.angVel * subDt;
 
-      // Compute head position and bounce off walls/pillars
+      // Resolve rigid weapon wall/pillar contacts cleanly by pushing flyer slightly away (prevents trapping!)
       const hx = flyer.x + Math.cos(weapon.angle) * weapon.length;
       const hy = flyer.y + Math.sin(weapon.angle) * weapon.length;
-      const pad = weapon.headRadius * 0.75;
-      if (
-        hx < bounds.left + pad ||
-        hx > bounds.right - pad ||
-        hy < bounds.top + pad ||
-        hy > bounds.bottom - pad
-      ) {
-        weapon.angVel *= -0.65;
-        weapon.angle += weapon.angVel * subDt * 2;
+      const pad = weapon.headRadius * 0.72;
+      if (hx < bounds.left + pad) {
+        flyer.x += (bounds.left + pad - hx) * 0.35;
+        weapon.angVel *= -0.5;
+      } else if (hx > bounds.right - pad) {
+        flyer.x -= (hx - (bounds.right - pad)) * 0.35;
+        weapon.angVel *= -0.5;
+      }
+      if (hy < bounds.top + pad) {
+        flyer.y += (bounds.top + pad - hy) * 0.35;
+        weapon.angVel *= -0.5;
+      } else if (hy > bounds.bottom - pad) {
+        flyer.y -= (hy - (bounds.bottom - pad)) * 0.35;
+        weapon.angVel *= -0.5;
       }
 
       for (const p of pillars) {
         const dx = hx - p.x;
         const dy = hy - p.y;
-        const minDist = p.radius + weapon.headRadius * 0.75;
-        if (dx * dx + dy * dy < minDist * minDist) {
-          weapon.angVel *= -0.7;
-          weapon.angle += weapon.angVel * subDt * 2;
+        const minDist = p.radius + weapon.headRadius * 0.72;
+        const d = Math.hypot(dx, dy);
+        if (d > 0.001 && d < minDist) {
+          const nx = dx / d;
+          const ny = dy / d;
+          const push = (minDist - d) * 0.45;
+          flyer.x += nx * push;
+          flyer.y += ny * push;
+          weapon.angVel *= -0.55;
         }
       }
     }
@@ -376,7 +409,7 @@ export function stepWeaponPhysics(
   }
 }
 
-/** Apply an impulse vector directly to a weapon head (used in clashes & dashes) */
+/** Apply an impulse vector directly to a weapon head (properly scaled for 6-substep Verlet!) */
 export function applyWeaponImpulse(
   flyer: Flyer,
   weapon: WeaponInstance,
@@ -385,16 +418,19 @@ export function applyWeaponImpulse(
 ): void {
   if (weapon.kind === 'chain') {
     const head = weapon.nodes[weapon.nodes.length - 1];
-    head.px -= ix * 0.016;
-    head.py -= iy * 0.016;
+    // Scaled for subDt (~1/360s) so impulses feel crisp without exploding the chain
+    const scale = 0.0032;
+    head.px -= Math.max(-14, Math.min(14, ix * scale));
+    head.py -= Math.max(-14, Math.min(14, iy * scale));
   } else {
-    // Project impulse onto tangential direction to kick angular velocity
     const tx = -Math.sin(weapon.angle);
     const ty = Math.cos(weapon.angle);
     const tang = ix * tx + iy * ty;
-    weapon.angVel += (tang / Math.max(40, weapon.length)) * 1.15;
-    // Also kick parent craft slightly for rigid weapons
-    flyer.vx += ix * 0.22;
-    flyer.vy += iy * 0.22;
+    weapon.angVel = Math.max(
+      -14,
+      Math.min(14, weapon.angVel + (tang / Math.max(45, weapon.length)) * 0.9)
+    );
+    flyer.vx += ix * 0.18;
+    flyer.vy += iy * 0.18;
   }
 }
