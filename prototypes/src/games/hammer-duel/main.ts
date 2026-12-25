@@ -820,8 +820,8 @@ function damageFlyer(
   target.hp -= dmg;
   target.hitFlash = 0.16;
   target.invulnTimer = target.isPlayer ? 0.34 : 0.16;
-  target.vx += impulseX;
-  target.vy += impulseY;
+  target.vx = Math.max(-950, Math.min(950, target.vx + impulseX));
+  target.vy = Math.max(-950, Math.min(950, target.vy + impulseY));
 
   spawnText(
     target.x,
@@ -1373,7 +1373,7 @@ function resolveCombatCollisions(dt: number): void {
 
         const speedFactor = Math.min(2.3, relSpeed / 360);
         const baseDmg = (16 + speedFactor * 22) * pw.damageScale * (isOvercharge ? 1.32 : 1);
-        const knock = (260 + relSpeed * 0.55) * pw.knockbackScale * (isOvercharge ? 1.25 : 1);
+        const knock = Math.min(760, (260 + relSpeed * 0.55) * pw.knockbackScale * (isOvercharge ? 1.25 : 1));
 
         audio.heavyHit(0.75 + speedFactor * 0.45);
         damageFlyer(
@@ -1429,7 +1429,7 @@ function resolveCombatCollisions(dt: number): void {
           const ny = dist > 0.001 ? dy / dist : 0;
           const speedFactor = Math.min(1.9, relSpeed / 390);
           const dmg = (10 + speedFactor * 14) * ew.damageScale;
-          const knock = (220 + relSpeed * 0.42) * ew.knockbackScale;
+          const knock = Math.min(640, (220 + relSpeed * 0.42) * ew.knockbackScale);
 
           audio.heavyHit(0.75);
           damageFlyer(player, dmg, nx * knock, ny * knock, undefined, '#fca5a5');
@@ -1633,6 +1633,23 @@ function loop(now: number): void {
       updatePlayer(rawDt);
       updateEnemies(rawDt);
       resolveCombatCollisions(rawDt);
+      // Enforce post-collision bounds & rigid-weapon attachment invariant before render
+      constrainFlyerToArena(player);
+      for (const wp of player.weapons) {
+        if (wp.kind === 'rigid') {
+          wp.x = player.x + Math.cos(wp.angle) * wp.length;
+          wp.y = player.y + Math.sin(wp.angle) * wp.length;
+        }
+      }
+      for (const e of enemies) {
+        if (!e.dying) constrainFlyerToArena(e);
+        for (const wp of e.weapons) {
+          if (wp.kind === 'rigid') {
+            wp.x = e.x + Math.cos(wp.angle) * wp.length;
+            wp.y = e.y + Math.sin(wp.angle) * wp.length;
+          }
+        }
+      }
       updateParticles(rawDt);
 
       // Check round clear (all enemies defeated and finished crashing)

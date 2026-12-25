@@ -398,11 +398,26 @@ export function stepWeaponPhysics(
     weapon.y = flyer.y + Math.sin(weapon.angle) * weapon.length;
   }
 
-  // Compute head velocity & speed
+  // Compute head velocity & speed (clamped to prevent spikes/NaN)
   if (dt > 0.0001) {
-    weapon.vx = (weapon.x - prevX) / dt;
-    weapon.vy = (weapon.y - prevY) / dt;
-    weapon.speed = Math.hypot(weapon.vx, weapon.vy);
+    const rawVx = (weapon.x - prevX) / dt;
+    const rawVy = (weapon.y - prevY) / dt;
+    const rawSpd = Math.hypot(rawVx, rawVy);
+    const maxWeaponSpd = 1400;
+    if (Number.isFinite(rawSpd) && rawSpd > maxWeaponSpd) {
+      const k = maxWeaponSpd / rawSpd;
+      weapon.vx = rawVx * k;
+      weapon.vy = rawVy * k;
+      weapon.speed = maxWeaponSpd;
+    } else if (Number.isFinite(rawSpd)) {
+      weapon.vx = rawVx;
+      weapon.vy = rawVy;
+      weapon.speed = rawSpd;
+    } else {
+      weapon.vx = 0;
+      weapon.vy = 0;
+      weapon.speed = 0;
+    }
   }
 
   // Update motion trail

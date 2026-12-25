@@ -493,11 +493,20 @@ function drawFlyerAndWeaponsShadow(ctx: CanvasRenderingContext2D, flyer: Flyer):
       }
       ctx.stroke();
     } else {
+      const rdx = wp.x - flyer.x;
+      const rdy = wp.y - flyer.y;
+      const rdist = Math.hypot(rdx, rdy);
+      const sx = rdist > wp.length * 1.1 ? flyer.x + (rdx / rdist) * wp.length : wp.x;
+      const sy = rdist > wp.length * 1.1 ? flyer.y + (rdy / rdist) * wp.length : wp.y;
       ctx.lineWidth = 7;
       ctx.beginPath();
       ctx.moveTo(flyer.x + SHADOW_OX, flyer.y + SHADOW_OY);
-      ctx.lineTo(wp.x + SHADOW_OX, wp.y + SHADOW_OY);
+      ctx.lineTo(sx + SHADOW_OX, sy + SHADOW_OY);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx + SHADOW_OX, sy + SHADOW_OY, wp.headRadius * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
     }
     ctx.beginPath();
     ctx.arc(wp.x + SHADOW_OX, wp.y + SHADOW_OY, wp.headRadius * 0.95, 0, Math.PI * 2);
@@ -559,6 +568,9 @@ function drawWeapon(
   ctx.save();
   const isHot = wp.speed >= wp.overchargeSpeed;
 
+  let headX = wp.x;
+  let headY = wp.y;
+
   // Draw chain or rigid haft
   if (wp.kind === 'chain' && wp.nodes.length > 1) {
     // Iron chain links
@@ -585,27 +597,27 @@ function drawWeapon(
     const rdx = wp.x - flyer.x;
     const rdy = wp.y - flyer.y;
     const rdist = Math.hypot(rdx, rdy);
-    const drawX = rdist > wp.length * 1.15 ? flyer.x + (rdx / rdist) * wp.length : wp.x;
-    const drawY = rdist > wp.length * 1.15 ? flyer.y + (rdy / rdist) * wp.length : wp.y;
+    headX = rdist > wp.length * 1.1 ? flyer.x + (rdx / rdist) * wp.length : wp.x;
+    headY = rdist > wp.length * 1.1 ? flyer.y + (rdy / rdist) * wp.length : wp.y;
 
     ctx.strokeStyle = '#332419';
     ctx.lineWidth = 9;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(flyer.x, flyer.y);
-    ctx.lineTo(drawX, drawY);
+    ctx.lineTo(headX, headY);
     ctx.stroke();
 
     ctx.strokeStyle = wp.style === 'axe' ? '#b8833e' : '#7d7369';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(flyer.x, flyer.y);
-    ctx.lineTo(drawX, drawY);
+    ctx.lineTo(headX, headY);
     ctx.stroke();
   }
 
   // Draw weapon head
-  ctx.translate(wp.x, wp.y);
+  ctx.translate(headX, headY);
   ctx.rotate(wp.angle);
 
   // Overcharge or clash glow
