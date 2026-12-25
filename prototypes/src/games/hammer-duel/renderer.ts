@@ -581,20 +581,26 @@ function drawWeapon(
       ctx.restore();
     }
   } else {
-    // Rigid riveted brass/iron haft from flyer to weapon head
+    // Rigid riveted brass/iron haft — clamp visual endpoint to weapon.length as an absolute safeguard
+    const rdx = wp.x - flyer.x;
+    const rdy = wp.y - flyer.y;
+    const rdist = Math.hypot(rdx, rdy);
+    const drawX = rdist > wp.length * 1.15 ? flyer.x + (rdx / rdist) * wp.length : wp.x;
+    const drawY = rdist > wp.length * 1.15 ? flyer.y + (rdy / rdist) * wp.length : wp.y;
+
     ctx.strokeStyle = '#332419';
     ctx.lineWidth = 9;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(flyer.x, flyer.y);
-    ctx.lineTo(wp.x, wp.y);
+    ctx.lineTo(drawX, drawY);
     ctx.stroke();
 
     ctx.strokeStyle = wp.style === 'axe' ? '#b8833e' : '#7d7369';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(flyer.x, flyer.y);
-    ctx.lineTo(wp.x, wp.y);
+    ctx.lineTo(drawX, drawY);
     ctx.stroke();
   }
 

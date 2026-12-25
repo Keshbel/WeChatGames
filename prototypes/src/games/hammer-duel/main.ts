@@ -971,8 +971,26 @@ function updateEnemies(dt: number): void {
         e.vx *= Math.pow(0.65, dt);
         e.x += e.vx * dt;
         e.y += e.vy * dt;
+        // Keep dying flyer inside left/right/top walls so it never flies off-screen
+        const pad = e.radius;
+        if (e.x < bounds.left + pad) {
+          e.x = bounds.left + pad;
+          e.vx = Math.abs(e.vx) * 0.5;
+        } else if (e.x > bounds.right - pad) {
+          e.x = bounds.right - pad;
+          e.vx = -Math.abs(e.vx) * 0.5;
+        }
+        if (e.y < bounds.top + pad) {
+          e.y = bounds.top + pad;
+          e.vy = Math.abs(e.vy) * 0.4;
+        }
         e.deathAngle += e.deathSpin * dt;
         e.rotorPhase += dt * 8;
+
+        // Keep attached weapons moving with the falling flyer (no frozen stretched shafts!)
+        for (const wp of e.weapons) {
+          stepWeaponPhysics(e, wp, dt, bounds, pillars);
+        }
 
         e.smokeTimer -= dt;
         if (e.smokeTimer <= 0) {

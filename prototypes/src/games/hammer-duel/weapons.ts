@@ -389,6 +389,11 @@ export function stepWeaponPhysics(
       }
     }
 
+    // Re-clamp flyer inside arena bounds after any rigid-weapon pushout
+    const fPad = flyer.radius + 2;
+    flyer.x = Math.max(bounds.left + fPad, Math.min(bounds.right - fPad, flyer.x));
+    flyer.y = Math.max(bounds.top + fPad, Math.min(bounds.bottom - fPad, flyer.y));
+
     weapon.x = flyer.x + Math.cos(weapon.angle) * weapon.length;
     weapon.y = flyer.y + Math.sin(weapon.angle) * weapon.length;
   }
